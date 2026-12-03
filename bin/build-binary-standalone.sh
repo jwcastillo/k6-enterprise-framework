@@ -20,7 +20,7 @@ EMBED_DIR="${ROOT_DIR}/framework/cmd/k6-embedded"
 PLATFORM=""
 VERIFY="false"
 OUTPUT_DIR=""
-K6_VERSION="v1.8.1"
+K6_VERSION="v2.3.0"
 
 # ── Colors ────────────────────────────────────────────────────────────────────
 RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'
@@ -282,7 +282,7 @@ module k6-entrypoint
 go ${GO_MINOR_VERSION:-1.23}
 
 require (
-    go.k6.io/k6 ${K6_VERSION}
+    go.k6.io/k6/v2 ${K6_VERSION}
     k6-embedded v0.0.0
 )
 
@@ -292,6 +292,9 @@ GOMOD
 # Resolve actual go minor version
 GO_MINOR_VERSION="$(${GO_BIN} version | grep -oE 'go[0-9]+\.[0-9]+' | head -1 | sed 's/go//')"
 sed -i.bak "s/go \${GO_MINOR_VERSION:-1.23}/go ${GO_MINOR_VERSION}/" "${ENTRYPOINT_DIR}/go.mod"
+# Inherit the toolchain pin of k6-embedded so the binary is built with a patched Go.
+TOOLCHAIN_LINE="$(grep -m1 '^toolchain ' "${EMBED_DIR}/go.mod" || true)"
+[[ -n "${TOOLCHAIN_LINE}" ]] && echo "${TOOLCHAIN_LINE}" >> "${ENTRYPOINT_DIR}/go.mod"
 rm -f "${ENTRYPOINT_DIR}/go.mod.bak"
 
 log_success "Entrypoint generated"

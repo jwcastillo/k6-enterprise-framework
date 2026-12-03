@@ -166,6 +166,36 @@ describe("mock-server", () => {
       const config = makeMockConfig({ name: "error-test" });
       await expect(startMockServer(config)).rejects.toThrow("Failed to start 'error-test'");
     });
+
+    it("strips CR/LF from response header names and values", async () => {
+      mockServerInstance.listen.mockImplementation(
+        (_port: number, _host: string, callback: () => void) => callback()
+      );
+      const config = makeMockConfig({
+        name: "crlf\r\nX-Injected: 1",
+        endpoints: [
+          {
+            path: "/h",
+            method: "GET",
+            response: { status: 200, body: {}, headers: { "X-A\r\n": "v\r\nSet-Cookie: x=1" } },
+          },
+        ],
+      });
+      await startMockServer(config);
+      const handler = createServerSpy.mock.calls[0][0] as unknown as (
+        req: unknown,
+        res: unknown
+      ) => Promise<void>;
+      const res = { writeHead: vi.fn(), end: vi.fn() };
+      await handler({ url: "/h", method: "GET" }, res);
+
+      const headers = res.writeHead.mock.calls[0][1] as Record<string, string>;
+      expect(headers["X-Mock-Server"]).toBe("crlfX-Injected: 1");
+      expect(headers["X-A"]).toBe("vSet-Cookie: x=1");
+      for (const [k, v] of Object.entries(headers)) {
+        expect(k + v).not.toMatch(/[\r\n]/);
+      }
+    });
   });
 
   // ── stopMockServer ──────────────────────────────────────────────────
