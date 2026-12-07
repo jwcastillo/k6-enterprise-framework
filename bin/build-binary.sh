@@ -272,6 +272,9 @@ GOMOD
 # Resolve actual go minor version
 GO_MINOR_VERSION="$(${GO_BIN} version | grep -oE 'go[0-9]+\.[0-9]+' | head -1 | sed 's/go//')"
 sed -i.bak "s/go \${GO_MINOR_VERSION:-1.23}/go ${GO_MINOR_VERSION}/" "${ENTRYPOINT_DIR}/go.mod"
+# Inherit the toolchain pin of k6-embedded so the binary is built with a patched Go.
+TOOLCHAIN_LINE="$(grep -m1 '^toolchain ' "${EMBED_DIR}/go.mod" || true)"
+[[ -n "${TOOLCHAIN_LINE}" ]] && echo "${TOOLCHAIN_LINE}" >> "${ENTRYPOINT_DIR}/go.mod"
 rm -f "${ENTRYPOINT_DIR}/go.mod.bak"
 
 log_success "Entrypoint generated"
