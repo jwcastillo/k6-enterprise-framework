@@ -201,7 +201,7 @@ export async function startMockServer(config: MockConfig): Promise<number> {
 
         // Build response
         // Strip CR/LF from config-supplied header names and values (CWE-113).
-        const noCrlf = (s: string) => String(s).replace(/[\r\n]/g, "");
+        const noCrlf = (s: string): string => String(s).replace(/[\r\n]/g, "");
         const headers: Record<string, string> = {};
         for (const [k, v] of Object.entries({
           "Content-Type": "application/json",
